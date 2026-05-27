@@ -5,6 +5,7 @@ export default async function handler(req, res) {
 
     const { name, email, company, message } = req.body;
 
+    // Tu excelente lógica de separación de nombres se mantiene
     const nameParts = name.trim().split(' ');
     const firstName = nameParts[0] || 'Desconocido';
     const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : 'Desconocido';
@@ -18,27 +19,29 @@ export default async function handler(req, res) {
     };
 
     try {
-        const espoResponse = await fetch(`${process.env.ESPOCRM_URL}/api/v1/Lead`, {
+        // Ahora le apuntamos a la URL de n8n guardada en tus variables de entorno
+        // Ej. N8N_WEBHOOK_URL = https://tu-subdominio.ngrok.app/webhook-test/v1/contact-form
+        const n8nResponse = await fetch(process.env.N8N_WEBHOOK_URL, {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json',
-                'X-Api-Key': process.env.ESPOCRM_API_KEY 
+                'Content-Type': 'application/json'
             },
             body: JSON.stringify(payload)
         });
 
-        if (!espoResponse.ok) {
-            const errorData = await espoResponse.text();
-            console.error('Error de EspoCRM:', errorData);
-            return res.status(espoResponse.status).json({ error: 'Error al comunicar con el CRM' });
+        if (!n8nResponse.ok) {
+            const errorData = await n8nResponse.text();
+            console.error('Error de n8n:', errorData);
+            return res.status(n8nResponse.status).json({ error: 'Error al procesar el flujo de automatización' });
         }
 
-        const data = await espoResponse.json();
+        // n8n por defecto responde con un JSON que confirma la recepción
+        const data = await n8nResponse.json();
 
-        return res.status(200).json({ success: true, leadId: data.id });
+        return res.status(200).json({ success: true, message: 'Datos enviados al flujo correctamente' });
 
     } catch (error) {
-        console.error('Error en el servidor:', error);
+        console.error('Error en el servidor de Vercel:', error);
         return res.status(500).json({ error: 'Internal Server Error' });
     }
 }
